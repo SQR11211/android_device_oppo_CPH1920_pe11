@@ -1,0 +1,61 @@
+# Android fstab file for OPPO CPH1920 (AX5s, MT6765) - LineageOS 17.1
+#
+# The filesystem that contains the sensitive data below (i.e. /data) cannot
+# specify MF_CHECK, or encryption will fail.
+#
+# Device uses FDE (full-disk encryption) with the key stored on the
+# dedicated `metadata` partition -- NOT FBE. The Trustonic Kinibi TEE
+# (keymaster@3.0 + gatekeeper@1.0) backs the key derivation.
+#
+# <src>                                                  <mnt_point>        <type>  <mnt_flags and options>                                                             <fs_mgr_flags>
+
+# System / vendor / odm are mounted by first-stage init from the ramdisk,
+# but keep them listed for recovery.
+/dev/block/platform/bootdevice/by-name/system            /system            ext4    ro,barrier=1                                                                        wait,recoveryonly
+/dev/block/platform/bootdevice/by-name/vendor            /vendor            ext4    ro,barrier=1                                                                        wait,recoveryonly
+/dev/block/platform/bootdevice/by-name/odm               /odm               ext4    ro,barrier=1                                                                        wait,recoveryonly
+
+# Data: FDE via metadata partition
+/dev/block/platform/bootdevice/by-name/userdata          /data              ext4    noatime,nosuid,nodev,noauto_da_alloc,discard,errors=panic                            wait,check,quota,formattable,resize,forceencrypt=/dev/block/platform/bootdevice/by-name/metadata,reservedsize=128M
+/dev/block/platform/bootdevice/by-name/userdata          /data              f2fs    noatime,nosuid,nodev,discard,reserve_root=32768,resgid=1065,fsync_mode=nobarrier     wait,check,quota,formattable,resize,forceencrypt=/dev/block/platform/bootdevice/by-name/metadata,reservedsize=128M
+
+/dev/block/platform/bootdevice/by-name/cache             /cache             ext4    noatime,nosuid,nodev,noauto_da_alloc,discard                                         wait,check,formattable
+
+# MediaTek / OPPO vendor partitions
+/dev/block/platform/bootdevice/by-name/protect1          /vendor/protect_f  ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                             wait,check,formattable
+/dev/block/platform/bootdevice/by-name/protect2          /vendor/protect_s  ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                             wait,check,formattable
+/dev/block/platform/bootdevice/by-name/nvdata            /vendor/nvdata     ext4    noatime,nosuid,nodev,noauto_da_alloc,discard                                         wait,check,formattable
+/dev/block/platform/bootdevice/by-name/nvcfg             /vendor/nvcfg      ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                             wait,check,formattable
+/dev/block/platform/bootdevice/by-name/persist           /vendor/persist    ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                             wait,check,formattable
+/dev/block/platform/bootdevice/by-name/opporeserve2      /opporeserve       ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc                             wait,check,formattable
+
+# Removable storage
+/devices/platform/externdevice*                          auto               auto    defaults                                                                            voldmanaged=sdcard1:auto,encryptable=userdata
+/devices/platform/mt_usb*                                auto               vfat    defaults                                                                            voldmanaged=usbotg:auto
+
+# Raw partitions
+/dev/block/platform/bootdevice/by-name/frp               /persistent        emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/nvram             /nvram             emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/proinfo           /proinfo           emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/lk                /bootloader        emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/lk2               /bootloader2       emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/para              /misc              emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/boot              /boot              emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/recovery          /recovery          emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/logo              /logo              emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/expdb             /expdb             emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/seccfg            /seccfg            emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/tee1              /tee1              emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/tee2              /tee2              emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/scp1              /scp1              emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/scp2              /scp2              emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/sspm_1            /sspm_1            emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/sspm_2            /sspm_2            emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/md1img            /md1img            emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/md1dsp            /md1dsp            emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/md1arm7           /md1arm7           emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/md3img            /md3img            emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/spmfw             /spmfw             emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/boot_para         /boot_para         emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/odmdtbo           /odmdtbo           emmc    defaults                                                                            defaults
+/dev/block/platform/bootdevice/by-name/metadata          /metadata          emmc    defaults                                                                            defaults

@@ -1,0 +1,39 @@
+# System properties for OPPO CPH1920 (AX5s, MT6765)
+
+# Charging
+ro.charge.animation.hz=15
+
+# Crypto: FDE with metadata partition, TEE-backed
+ro.crypto.dm_default_key.options_format.version=1
+ro.crypto.volume.filenames_mode=aes-256-cts
+ro.crypto.allow_encrypt_override=true
+
+# Dalvik
+ro.config.low_ram=false
+
+# Display density (720x1520, 6.2")
+ro.sf.lcd_density=320
+
+# Fingerprint: CPH1920 has NO fingerprint reader
+ro.hardware.fingerprint=
+
+# HWUI
+ro.hwui.texture_cache_size=48
+ro.hwui.layer_cache_size=32
+ro.hwui.path_cache_size=8
+ro.hwui.gradient_cache_size=1
+ro.hwui.drop_shadow_cache_size=4
+ro.hwui.texture_cache_flushrate=0.4
+ro.hwui.text_small_cache_width=1024
+ro.hwui.text_small_cache_height=512
+ro.hwui.text_large_cache_width=2048
+ro.hwui.text_large_cache_height=1024
+
+# Media
+ro.mtk_omacp_support=1
+
+# Zygote: 64-bit primary with 32-bit secondary
+ro.zygote=zygote64_32
+
+# Keystore: stock TEE is keymaster 3.0, so no StrongBox / attestation ID
+ro.keystore.disable_strongbox=true

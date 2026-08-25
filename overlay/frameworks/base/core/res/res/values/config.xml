@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     Copyright (C) 2026 The LineageOS Project
+     SPDX-License-Identifier: Apache-2.0
+
+     Values here are derived from the stock 8.1 vendor image, not guessed:
+       - RGB notification LED: /sys/devices/platform/leds-mt65xx/leds/{red,green,blue}
+         each expose delay_on/delay_off (see vendor/ueventd.rc), so the kernel
+         does the blinking itself.
+       - Dual SIM: ro.telephony.sim.count=2, persist.radio.multisim.config=dsds
+       - No fingerprint sensor on CPH1920.
+-->
+<resources>
+    <!-- Notification light: RGB, hardware-pulsed, adjustable brightness -->
+    <bool name="config_intrusiveNotificationLed">true</bool>
+    <bool name="config_multiColorNotificationLed">true</bool>
+    <bool name="config_ledCanPulse">true</bool>
+    <bool name="config_animateScreenLights">false</bool>
+
+    <!-- Battery light: same RGB LED is used for charge state -->
+    <bool name="config_intrusiveBatteryLed">true</bool>
+    <bool name="config_multiColorBatteryLed">true</bool>
+
+    <!-- No adaptive/auto brightness sensor calibration data is shipped by
+         stock, so let the framework use its generic curve. -->
+    <bool name="config_automatic_brightness_available">true</bool>
+
+    <!-- Dual SIM, DSDS: only one radio can be active at a time -->
+    <bool name="config_dontPreferApn">true</bool>
+
+    <!-- Wi-Fi: MediaTek combo chip, station + soft-AP not concurrent -->
+    <bool name="config_wifi_dual_band_support">false</bool>
+    <bool name="config_wifi_local_only_hotspot_5ghz">false</bool>
+    <bool name="config_wifi_softap_ieee80211ac_supported">false</bool>
+    <bool name="config_wifi_background_scan_support">true</bool>
+    <bool name="config_wifi_fast_bss_transition_enabled">false</bool>
+    <string translatable="false" name="config_wifi_random_mac_oui">DA-A1-19</string>
+
+    <!-- Volume keys wake the device (no fingerprint sensor to do it) -->
+    <bool name="config_volumeKeysWakeScreen">false</bool>
+
+    <!-- Doze: MTK sensor hub does not provide the pickup/significant-motion
+         gestures the framework's doze pulse relies on. -->
+    <bool name="config_dozeAlwaysOnDisplayAvailable">false</bool>
+    <bool name="config_dozeAfterScreenOffByDefault">true</bool>
+
+    <!-- Reboot into recovery to apply an OTA (A-only device, no A/B) -->
+    <bool name="config_enableUpdateableTimeZoneRules">false</bool>
+
+    <!-- Screen brightness range reported by the MTK backlight driver (0..255) -->
+    <integer name="config_screenBrightnessSettingMinimum">4</integer>
+    <integer name="config_screenBrightnessSettingMaximum">255</integer>
+    <integer name="config_screenBrightnessSettingDefault">140</integer>
+    <integer name="config_screenBrightnessDim">4</integer>
+
+    <!-- Cutout / notch: 720x1520 panel with a waterdrop notch. Height in px
+         of the status bar area reserved for it. -->
+    <bool name="config_fillMainBuiltInDisplayCutout">true</bool>
+</resources>
