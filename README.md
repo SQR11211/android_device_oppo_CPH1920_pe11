@@ -3,6 +3,12 @@
 MT6765 (Helio P35), non-Treble, ported from stock Android 8.1 (O11019) to LineageOS 17.1.
 Paired kernel: https://github.com/SQR11211/android_kernel_oppo_mt6765 (same branch name `lineage-17.1`).
 
+> **Note:** This entire port — the blob extraction, every fix described below, all build
+> debugging, and this README — was done by [Claude](https://claude.ai) (Anthropic's AI model),
+> operating autonomously through Claude Code under the repo owner's direction. No human wrote
+> or debugged this device tree by hand. Treat claims here as a diligent AI's findings, not a
+> human kernel engineer's — verify anything safety-critical yourself.
+
 ## Current status (2026-08-25)
 
 **Build succeeds. On-device boot fails — hangs at the OPPO logo, never reaches the boot animation.**
