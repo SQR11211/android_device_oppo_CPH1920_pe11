@@ -8,6 +8,12 @@ Device tree for **OPPO AX5s (`CPH1920`, MediaTek MT6765 / Helio P35)** running *
 - **Display**: 6.2" 720x1520 IPS LCD (waterdrop notch)
 - **Kernel**: Linux 4.9.77+ ([android_kernel_oppo_mt6765](https://github.com/SQR11211/android_kernel_oppo_mt6765), branch `eleven`)
 - **Vendor Blobs**: [android_vendor_oppo_CPH1920_pe11](https://github.com/SQR11211/android_vendor_oppo_CPH1920_pe11), branch `eleven`
+- **Recovery (OrangeFox R12.0)**: [android_device_OPPO_CPH1920](https://github.com/SQR11211/android_device_OPPO_CPH1920), branch `main`
+
+## Bootloader & Fastboot Restoration (`lk.bin` Patch)
+OPPO disables Fastboot entry points inside stock `lk.bin`'s `boot_mode_select()` while leaving `fastboot_init()` (`0x2d034`) and `mt_boot_init()` (`g_boot_mode == 99`) intact.
+
+See **[docs/LK_FASTBOOT_PATCH.md](docs/LK_FASTBOOT_PATCH.md)** for the full reverse-engineering breakdown, exact Thumb-2 hook offsets (`0x3a46`, `0x2c1d0`, `0x40ad0..0x40b4c`), reproducible Python patch script (restoring Vol-Up + Power, `adb reboot bootloader` via PMIC `RTC_PDN1` `0x5b4` bit 13, dm-verity bypass, and `=> FASTBOOT mode...` banner), SHA256 checksums, and flashing notes.
 
 ## Verified Working Features (SELinux Enforcing + FDE)
 - **Security**: SELinux `Enforcing`, `ro.adb.secure=1`, stock FDE encryption (`forceencrypt=/dev/block/platform/bootdevice/by-name/metadata`, `/dev/block/dm-0`, Trustonic Keymaster 3.0 + Gatekeeper 1.0 + ARM64 CE AES, Flattened APEX)
