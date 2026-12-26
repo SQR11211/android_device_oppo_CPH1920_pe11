@@ -1,0 +1,9 @@
+android_app_import {
+    name: "MtkImsService",
+    apk: "ImsService.apk",
+    certificate: "platform",
+    privileged: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}

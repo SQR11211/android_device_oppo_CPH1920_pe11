@@ -1,0 +1,423 @@
+diff --git a/services/camera/libcameraservice/device1/CameraHardwareInterface.cpp b/services/camera/libcameraservice/device1/CameraHardwareInterface.cpp
+index 61cada6..034e80b 100644
+--- a/services/camera/libcameraservice/device1/CameraHardwareInterface.cpp
++++ b/services/camera/libcameraservice/device1/CameraHardwareInterface.cpp
+@@ -26,11 +26,25 @@ using namespace hardware::camera::device::V1_0;
+ using namespace hardware::camera::common::V1_0;
+ using hardware::hidl_handle;
+ 
++// A disconnected legacy provider can disappear while the framework tears
++// down preview. Always check transport status before consuming a HAL result.
++template <typename T>
++static bool transactionOk(const hardware::Return<T>& result, const char* method) {
++    if (result.isOk()) return true;
++    ALOGE("%s: camera HAL transport failed: %s", method, result.description().c_str());
++    return false;
++}
++
++static status_t checkedCameraStatus(const hardware::Return<Status>& result, const char* method) {
++    if (!transactionOk(result, method)) return DEAD_OBJECT;
++    return CameraProviderManager::mapToStatusT(result);
++}
++
+ CameraHardwareInterface::~CameraHardwareInterface()
+ {
+     ALOGI("Destroying camera %s", mName.string());
+     if (mHidlDevice != nullptr) {
+-        mHidlDevice->close();
++        transactionOk(mHidlDevice->close(), __func__);
+         mHidlDevice.clear();
+         cleanupCirculatingBuffers();
+     }
+@@ -481,8 +495,7 @@ status_t CameraHardwareInterface::setPreviewWindow(const sp<ANativeWindow>& buf)
+                 setPreviewTransform(mPreviewTransform);
+             }
+         }
+-        return CameraProviderManager::mapToStatusT(
+-                mHidlDevice->setPreviewWindow(buf.get() ? this : nullptr));
++        return checkedCameraStatus(mHidlDevice->setPreviewWindow(buf.get() ? this : nullptr), __func__);
+     }
+     return INVALID_OPERATION;
+ }
+@@ -506,7 +519,7 @@ void CameraHardwareInterface::enableMsgType(int32_t msgType)
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        mHidlDevice->enableMsgType(msgType);
++        transactionOk(mHidlDevice->enableMsgType(msgType), __func__);
+     }
+ }
+ 
+@@ -514,7 +527,7 @@ void CameraHardwareInterface::disableMsgType(int32_t msgType)
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        mHidlDevice->disableMsgType(msgType);
++        transactionOk(mHidlDevice->disableMsgType(msgType), __func__);
+     }
+ }
+ 
+@@ -522,7 +535,7 @@ int CameraHardwareInterface::msgTypeEnabled(int32_t msgType)
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return mHidlDevice->msgTypeEnabled(msgType);
++        return mHidlDevice->msgTypeEnabled(msgType).withDefault(false);
+     }
+     return false;
+ }
+@@ -531,8 +544,7 @@ status_t CameraHardwareInterface::startPreview()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return CameraProviderManager::mapToStatusT(
+-                mHidlDevice->startPreview());
++        return checkedCameraStatus(mHidlDevice->startPreview(), __func__);
+     }
+     return INVALID_OPERATION;
+ }
+@@ -541,7 +553,7 @@ void CameraHardwareInterface::stopPreview()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        mHidlDevice->stopPreview();
++        transactionOk(mHidlDevice->stopPreview(), __func__);
+     }
+ }
+ 
+@@ -549,7 +561,7 @@ int CameraHardwareInterface::previewEnabled()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return mHidlDevice->previewEnabled();
++        return mHidlDevice->previewEnabled().withDefault(false);
+     }
+     return false;
+ }
+@@ -558,8 +570,7 @@ status_t CameraHardwareInterface::storeMetaDataInBuffers(int enable)
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return CameraProviderManager::mapToStatusT(
+-                mHidlDevice->storeMetaDataInBuffers(enable));
++        return checkedCameraStatus(mHidlDevice->storeMetaDataInBuffers(enable), __func__);
+     }
+     return enable ? INVALID_OPERATION: OK;
+ }
+@@ -568,8 +579,7 @@ status_t CameraHardwareInterface::startRecording()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return CameraProviderManager::mapToStatusT(
+-                mHidlDevice->startRecording());
++        return checkedCameraStatus(mHidlDevice->startRecording(), __func__);
+     }
+     return INVALID_OPERATION;
+ }
+@@ -581,7 +591,7 @@ void CameraHardwareInterface::stopRecording()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        mHidlDevice->stopRecording();
++        transactionOk(mHidlDevice->stopRecording(), __func__);
+     }
+ }
+ 
+@@ -592,7 +602,7 @@ int CameraHardwareInterface::recordingEnabled()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return mHidlDevice->recordingEnabled();
++        return mHidlDevice->recordingEnabled().withDefault(false);
+     }
+     return false;
+ }
+@@ -616,14 +626,14 @@ void CameraHardwareInterface::releaseRecordingFrame(const sp<IMemory>& mem)
+                 // Caching the handle here because md->pHandle will be subject to HAL's edit
+                 native_handle_t* nh = md->pHandle;
+                 hidl_handle frame = nh;
+-                mHidlDevice->releaseRecordingFrameHandle(heapId, bufferIndex, frame);
++                transactionOk(mHidlDevice->releaseRecordingFrameHandle(heapId, bufferIndex, frame), __func__);
+                 native_handle_close(nh);
+                 native_handle_delete(nh);
+             } else {
+-                mHidlDevice->releaseRecordingFrame(heapId, bufferIndex);
++                transactionOk(mHidlDevice->releaseRecordingFrame(heapId, bufferIndex), __func__);
+             }
+         } else {
+-            mHidlDevice->releaseRecordingFrame(heapId, bufferIndex);
++            transactionOk(mHidlDevice->releaseRecordingFrame(heapId, bufferIndex), __func__);
+         }
+     }
+ }
+@@ -658,7 +668,7 @@ void CameraHardwareInterface::releaseRecordingFrameBatch(const std::vector<sp<IM
+         }
+     }
+ 
+-    mHidlDevice->releaseRecordingFrameHandleBatch(msgs);
++    transactionOk(mHidlDevice->releaseRecordingFrameHandleBatch(msgs), __func__);
+ 
+     for (auto& msg : msgs) {
+         native_handle_t* nh = const_cast<native_handle_t*>(msg.frameData.getNativeHandle());
+@@ -671,8 +681,7 @@ status_t CameraHardwareInterface::autoFocus()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return CameraProviderManager::mapToStatusT(
+-                mHidlDevice->autoFocus());
++        return checkedCameraStatus(mHidlDevice->autoFocus(), __func__);
+     }
+     return INVALID_OPERATION;
+ }
+@@ -681,8 +690,7 @@ status_t CameraHardwareInterface::cancelAutoFocus()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return CameraProviderManager::mapToStatusT(
+-                mHidlDevice->cancelAutoFocus());
++        return checkedCameraStatus(mHidlDevice->cancelAutoFocus(), __func__);
+     }
+     return INVALID_OPERATION;
+ }
+@@ -691,8 +699,7 @@ status_t CameraHardwareInterface::takePicture()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return CameraProviderManager::mapToStatusT(
+-                mHidlDevice->takePicture());
++        return checkedCameraStatus(mHidlDevice->takePicture(), __func__);
+     }
+     return INVALID_OPERATION;
+ }
+@@ -701,8 +708,7 @@ status_t CameraHardwareInterface::cancelPicture()
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return CameraProviderManager::mapToStatusT(
+-                mHidlDevice->cancelPicture());
++        return checkedCameraStatus(mHidlDevice->cancelPicture(), __func__);
+     }
+     return INVALID_OPERATION;
+ }
+@@ -711,8 +717,7 @@ status_t CameraHardwareInterface::setParameters(const CameraParameters &params)
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return CameraProviderManager::mapToStatusT(
+-                mHidlDevice->setParameters(params.flatten().string()));
++        return checkedCameraStatus(mHidlDevice->setParameters(params.flatten().string()), __func__);
+     }
+     return INVALID_OPERATION;
+ }
+@@ -723,10 +728,11 @@ CameraParameters CameraHardwareInterface::getParameters() const
+     CameraParameters parms;
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+         hardware::hidl_string outParam;
+-        mHidlDevice->getParameters(
++        auto result = mHidlDevice->getParameters(
+                 [&outParam](const auto& outStr) {
+                     outParam = outStr;
+                 });
++        if (!transactionOk(result, __func__)) return parms;
+         String8 tmp(outParam.c_str());
+         parms.unflatten(tmp);
+     }
+@@ -737,8 +743,7 @@ status_t CameraHardwareInterface::sendCommand(int32_t cmd, int32_t arg1, int32_t
+ {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        return CameraProviderManager::mapToStatusT(
+-                mHidlDevice->sendCommand((CommandType) cmd, arg1, arg2));
++        return checkedCameraStatus(mHidlDevice->sendCommand((CommandType) cmd, arg1, arg2), __func__);
+     }
+     return INVALID_OPERATION;
+ }
+@@ -750,7 +755,7 @@ status_t CameraHardwareInterface::sendCommand(int32_t cmd, int32_t arg1, int32_t
+ void CameraHardwareInterface::release() {
+     ALOGV("%s(%s)", __FUNCTION__, mName.string());
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+-        mHidlDevice->close();
++        transactionOk(mHidlDevice->close(), __func__);
+         mHidlDevice.clear();
+     }
+ }
+@@ -764,9 +769,9 @@ status_t CameraHardwareInterface::dump(int fd, const Vector<String16>& /*args*/)
+     if (CC_LIKELY(mHidlDevice != nullptr)) {
+         native_handle_t* handle = native_handle_create(1,0);
+         handle->data[0] = fd;
+-        Status s = mHidlDevice->dumpState(handle);
++        auto s = mHidlDevice->dumpState(handle);
+         native_handle_delete(handle);
+-        return CameraProviderManager::mapToStatusT(s);
++        return checkedCameraStatus(s, __func__);
+     }
+     return OK; // It's fine if the HAL doesn't implement dump()
+ }
+diff --git a/services/mediacodec/seccomp_policy/mediacodec-arm.policy b/services/mediacodec/seccomp_policy/mediacodec-arm.policy
+index b4a9ff6..7aac08e 100644
+--- a/services/mediacodec/seccomp_policy/mediacodec-arm.policy
++++ b/services/mediacodec/seccomp_policy/mediacodec-arm.policy
+@@ -17,13 +17,13 @@ memfd_create: 1
+ ftruncate: 1
+ ftruncate64: 1
+ 
+-# mremap: Ensure |flags| are (MREMAP_MAYMOVE | MREMAP_FIXED) TODO: Once minijail
++# mremap: Ensure |flags| are (1 | MREMAP_FIXED) TODO: Once minijail
+ # parser support for '<' is in this needs to be modified to also prevent
+ # |old_address| and |new_address| from touching the exception vector page, which
+ # on ARM is statically loaded at 0xffff 0000. See
+ # http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.ddi0211h/Babfeega.html
+ # for more details.
+-mremap: arg3 == 3 || arg3 == MREMAP_MAYMOVE
++mremap: arg3 == 3 || arg3 == 1
+ munmap: 1
+ mprotect: 1
+ madvise: 1
+@@ -58,6 +58,80 @@ ugetrlimit: 1
+ getdents64: 1
+ getrandom: 1
+ 
+-@include /system/etc/seccomp_policy/crash_dump.arm.policy
+ 
+-@include /system/etc/seccomp_policy/code_coverage.arm.policy
++# Inlined from crash_dump.arm.policy
++read: 1
++write: 1
++exit: 1
++rt_sigreturn: 1
++sigreturn: 1
++exit_group: 1
++clock_gettime: 1
++gettimeofday: 1
++futex: 1
++getrandom: 1
++getpid: 1
++gettid: 1
++ppoll: 1
++pipe2: 1
++openat: 1
++dup: 1
++close: 1
++lseek: 1
++getdents64: 1
++faccessat: 1
++recvmsg: 1
++process_vm_readv: 1
++tgkill: 1
++rt_sigprocmask: 1
++rt_sigaction: 1
++rt_tgsigqueueinfo: 1
++prctl: arg0 == PR_GET_NO_NEW_PRIVS || arg0 == 0x53564d41
++madvise: 1
++mprotect: arg2 in 0x1|0x2
++munmap: 1
++getuid32: 1
++fstat64: 1
++mmap2: arg2 in 0x1|0x2
++geteuid32: 1
++getgid32: 1
++getegid32: 1
++getgroups32: 1
++# Inlined crash_dump & code_coverage for Oreo libminijail_vendor
++read: 1
++write: 1
++exit: 1
++rt_sigreturn: 1
++sigreturn: 1
++exit_group: 1
++clock_gettime: 1
++gettimeofday: 1
++futex: 1
++getrandom: 1
++getpid: 1
++gettid: 1
++ppoll: 1
++pipe2: 1
++openat: 1
++dup: 1
++close: 1
++lseek: 1
++getdents64: 1
++faccessat: 1
++recvmsg: 1
++process_vm_readv: 1
++tgkill: 1
++rt_sigprocmask: 1
++rt_sigaction: 1
++rt_tgsigqueueinfo: 1
++prctl: arg0 == PR_GET_NO_NEW_PRIVS || arg0 == 0x53564d41
++madvise: 1
++mprotect: arg2 in 0x1|0x2
++munmap: 1
++getuid32: 1
++fstat64: 1
++mmap2: arg2 in 0x1|0x2
++geteuid32: 1
++getgid32: 1
++getegid32: 1
++getgroups32: 1
+diff --git a/services/mediacodec/seccomp_policy/mediacodec-arm64.policy b/services/mediacodec/seccomp_policy/mediacodec-arm64.policy
+index b4a9ff6..e9f8b39 100644
+--- a/services/mediacodec/seccomp_policy/mediacodec-arm64.policy
++++ b/services/mediacodec/seccomp_policy/mediacodec-arm64.policy
+@@ -17,13 +17,13 @@ memfd_create: 1
+ ftruncate: 1
+ ftruncate64: 1
+ 
+-# mremap: Ensure |flags| are (MREMAP_MAYMOVE | MREMAP_FIXED) TODO: Once minijail
++# mremap: Ensure |flags| are (1 | MREMAP_FIXED) TODO: Once minijail
+ # parser support for '<' is in this needs to be modified to also prevent
+ # |old_address| and |new_address| from touching the exception vector page, which
+ # on ARM is statically loaded at 0xffff 0000. See
+ # http://infocenter.arm.com/help/index.jsp?topic=/com.arm.doc.ddi0211h/Babfeega.html
+ # for more details.
+-mremap: arg3 == 3 || arg3 == MREMAP_MAYMOVE
++mremap: arg3 == 3 || arg3 == 1
+ munmap: 1
+ mprotect: 1
+ madvise: 1
+@@ -58,6 +58,42 @@ ugetrlimit: 1
+ getdents64: 1
+ getrandom: 1
+ 
+-@include /system/etc/seccomp_policy/crash_dump.arm.policy
+ 
+-@include /system/etc/seccomp_policy/code_coverage.arm.policy
++# Inlined crash_dump & code_coverage for Oreo libminijail_vendor
++read: 1
++write: 1
++exit: 1
++rt_sigreturn: 1
++sigreturn: 1
++exit_group: 1
++clock_gettime: 1
++gettimeofday: 1
++futex: 1
++getrandom: 1
++getpid: 1
++gettid: 1
++ppoll: 1
++pipe2: 1
++openat: 1
++dup: 1
++close: 1
++lseek: 1
++getdents64: 1
++faccessat: 1
++recvmsg: 1
++process_vm_readv: 1
++tgkill: 1
++rt_sigprocmask: 1
++rt_sigaction: 1
++rt_tgsigqueueinfo: 1
++prctl: arg0 == PR_GET_NO_NEW_PRIVS || arg0 == 0x53564d41
++madvise: 1
++mprotect: arg2 in 0x1|0x2
++munmap: 1
++getuid32: 1
++fstat64: 1
++mmap2: arg2 in 0x1|0x2
++geteuid32: 1
++getgid32: 1
++getegid32: 1
++getgroups32: 1

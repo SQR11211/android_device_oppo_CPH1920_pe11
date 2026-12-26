@@ -1,59 +1,139 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-     Copyright (C) 2026 The LineageOS Project
-     SPDX-License-Identifier: Apache-2.0
-
-     Values here are derived from the stock 8.1 vendor image, not guessed:
-       - RGB notification LED: /sys/devices/platform/leds-mt65xx/leds/{red,green,blue}
-         each expose delay_on/delay_off (see vendor/ueventd.rc), so the kernel
-         does the blinking itself.
-       - Dual SIM: ro.telephony.sim.count=2, persist.radio.multisim.config=dsds
-       - No fingerprint sensor on CPH1920.
--->
 <resources>
-    <!-- Notification light: RGB, hardware-pulsed, adjustable brightness -->
-    <bool name="config_intrusiveNotificationLed">true</bool>
-    <bool name="config_multiColorNotificationLed">true</bool>
-    <bool name="config_ledCanPulse">true</bool>
-    <bool name="config_animateScreenLights">false</bool>
+    <!-- Waterdrop notch cutout for OPPO AX5s (CPH1920, 720x1520, 320dpi) -->
+    <string translatable="false" name="config_mainBuiltInDisplayCutout">M -105,0 C -72,0 -52,55 0,55 C 52,55 72,0 105,0 Z</string>
+    <bool name="config_fillMainBuiltInDisplayCutout">false</bool>
+    <dimen name="status_bar_height_portrait">28dp</dimen>
+    <dimen name="status_bar_height_landscape">24dp</dimen>
+    <dimen name="rounded_corner_radius">20dp</dimen>
 
-    <!-- Battery light: same RGB LED is used for charge state -->
-    <bool name="config_intrusiveBatteryLed">true</bool>
-    <bool name="config_multiColorBatteryLed">true</bool>
-
-    <!-- No adaptive/auto brightness sensor calibration data is shipped by
-         stock, so let the framework use its generic curve. -->
-    <bool name="config_automatic_brightness_available">true</bool>
-
-    <!-- Dual SIM, DSDS: only one radio can be active at a time -->
-    <bool name="config_dontPreferApn">true</bool>
-
-    <!-- Wi-Fi: MediaTek combo chip, station + soft-AP not concurrent -->
-    <bool name="config_wifi_dual_band_support">false</bool>
-    <bool name="config_wifi_local_only_hotspot_5ghz">false</bool>
-    <bool name="config_wifi_softap_ieee80211ac_supported">false</bool>
-    <bool name="config_wifi_background_scan_support">true</bool>
-    <bool name="config_wifi_fast_bss_transition_enabled">false</bool>
-    <string translatable="false" name="config_wifi_random_mac_oui">DA-A1-19</string>
-
-    <!-- Volume keys wake the device (no fingerprint sensor to do it) -->
-    <bool name="config_volumeKeysWakeScreen">false</bool>
-
-    <!-- Doze: MTK sensor hub does not provide the pickup/significant-motion
-         gestures the framework's doze pulse relies on. -->
-    <bool name="config_dozeAlwaysOnDisplayAvailable">false</bool>
-    <bool name="config_dozeAfterScreenOffByDefault">true</bool>
-
-    <!-- Reboot into recovery to apply an OTA (A-only device, no A/B) -->
-    <bool name="config_enableUpdateableTimeZoneRules">false</bool>
-
-    <!-- Screen brightness range reported by the MTK backlight driver (0..255) -->
+    <!-- Display backlight & stabilized auto-brightness (TSL2540 ALS) -->
     <integer name="config_screenBrightnessSettingMinimum">4</integer>
     <integer name="config_screenBrightnessSettingMaximum">255</integer>
-    <integer name="config_screenBrightnessSettingDefault">140</integer>
-    <integer name="config_screenBrightnessDim">4</integer>
+    <integer name="config_screenBrightnessSettingDefault">128</integer>
+    <integer name="config_screenBrightnessDim">10</integer>
+    <integer name="config_screenBrightnessDoze">10</integer>
+    <bool name="config_automatic_brightness_available">true</bool>
 
-    <!-- Cutout / notch: 720x1520 panel with a waterdrop notch. Height in px
-         of the status bar area reserved for it. -->
-    <bool name="config_fillMainBuiltInDisplayCutout">true</bool>
+    <!-- Smooth ramp rates & debounce/warmup to eliminate TSL2540 jitter -->
+    <item name="config_brightnessRampRateSlowFloat" format="float" type="dimen">0.12</item>
+    <item name="config_brightnessRampRateFastFloat" format="float" type="dimen">0.50</item>
+    <integer name="config_lightSensorWarmupTime">250</integer>
+    <integer name="config_autoBrightnessBrighteningLightDebounce">3500</integer>
+    <integer name="config_autoBrightnessDarkeningLightDebounce">6500</integer>
+
+    <!-- Tiered ambient lux hysteresis (in tenths of a percent; TSL2540 has ~10-15% steady noise) -->
+    <integer-array name="config_ambientThresholdLevels">
+        <item>10</item>
+        <item>40</item>
+        <item>100</item>
+        <item>325</item>
+        <item>600</item>
+        <item>1250</item>
+        <item>2200</item>
+        <item>4000</item>
+    </integer-array>
+    <integer-array name="config_ambientBrighteningThresholds">
+        <item>800</item>
+        <item>600</item>
+        <item>500</item>
+        <item>400</item>
+        <item>350</item>
+        <item>300</item>
+        <item>300</item>
+        <item>250</item>
+        <item>200</item>
+    </integer-array>
+    <integer-array name="config_ambientDarkeningThresholds">
+        <item>500</item>
+        <item>450</item>
+        <item>400</item>
+        <item>350</item>
+        <item>350</item>
+        <item>350</item>
+        <item>300</item>
+        <item>300</item>
+        <item>300</item>
+    </integer-array>
+    <integer-array name="config_screenBrighteningThresholds">
+        <item>120</item>
+    </integer-array>
+    <integer-array name="config_screenDarkeningThresholds">
+        <item>150</item>
+    </integer-array>
+
+    <!-- Smooth logarithmic auto-brightness curve calibrated for 11-bit linear LCD backlight -->
+    <integer-array name="config_autoBrightnessLevels">
+        <item>1</item>
+        <item>4</item>
+        <item>12</item>
+        <item>25</item>
+        <item>50</item>
+        <item>100</item>
+        <item>200</item>
+        <item>400</item>
+        <item>800</item>
+        <item>1500</item>
+        <item>3000</item>
+        <item>6000</item>
+        <item>10000</item>
+    </integer-array>
+    <integer-array name="config_autoBrightnessLcdBacklightValues">
+        <item>12</item>
+        <item>18</item>
+        <item>28</item>
+        <item>42</item>
+        <item>58</item>
+        <item>76</item>
+        <item>98</item>
+        <item>122</item>
+        <item>150</item>
+        <item>180</item>
+        <item>210</item>
+        <item>235</item>
+        <item>250</item>
+        <item>255</item>
+    </integer-array>
+
+    <!-- Network / Wi-Fi / Hotspot / Bluetooth / Telephony -->
+    <bool name="config_showNavigationBar">true</bool>
+    <bool name="config_useDevInputEventForAudioJack">true</bool>
+    <bool name="config_hotswapCapable">true</bool>
+    <bool name="config_carrier_volte_available">true</bool>
+    <bool name="config_device_volte_available">true</bool>
+    <bool name="config_device_wfc_ims_available">true</bool>
+    <bool name="config_bluetooth_le_peripheral_mode_supported">true</bool>
+    <bool name="config_enableAutoPowerModes">true</bool>
+    <bool name="config_powerDecoupleAutoSuspendModeFromDisplay">true</bool>
+    <bool name="config_powerDecoupleInteractiveModeFromDisplay">true</bool>
+
+    <string-array translatable="false" name="config_tether_usb_regexs">
+        <item>rndis\\d</item>
+    </string-array>
+    <string-array translatable="false" name="config_tether_wifi_regexs">
+        <item>ap\\d</item>
+        <item>wlan\\d</item>
+    </string-array>
+    <string-array translatable="false" name="config_tether_bluetooth_regexs">
+        <item>bt-pan</item>
+    </string-array>
+    <string-array translatable="false" name="networkAttributes">
+        <item>wifi,1,1,1,-1,true</item>
+        <item>mobile,0,0,0,-1,true</item>
+        <item>mobile_mms,2,0,2,60000,true</item>
+        <item>mobile_supl,3,0,2,60000,true</item>
+        <item>mobile_dun,4,0,2,60000,true</item>
+        <item>mobile_hipri,5,0,3,60000,true</item>
+        <item>mobile_fota,10,0,2,60000,true</item>
+        <item>mobile_ims,11,0,2,60000,true</item>
+        <item>mobile_cbs,12,0,2,60000,true</item>
+        <item>bluetooth,7,7,2,-1,true</item>
+        <item>ethernet,9,9,9,-1,true</item>
+    </string-array>
+    <string-array translatable="false" name="radioAttributes">
+        <item>1,1</item>
+        <item>0,1</item>
+        <item>7,1</item>
+        <item>9,1</item>
+    </string-array>
 </resources>

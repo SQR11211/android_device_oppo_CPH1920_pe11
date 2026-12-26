@@ -1,0 +1,51 @@
+diff --git a/healthd/BatteryMonitor.cpp b/healthd/BatteryMonitor.cpp
+index 472ad37..45e6328 100644
+--- a/healthd/BatteryMonitor.cpp
++++ b/healthd/BatteryMonitor.cpp
+@@ -256,7 +256,10 @@ void BatteryMonitor::updateValues(void) {
+     props.batteryLevel = mBatteryFixedCapacity ?
+         mBatteryFixedCapacity :
+         getIntField(mHealthdConfig->batteryCapacityPath);
+-    props.batteryVoltage = getIntField(mHealthdConfig->batteryVoltagePath) / 1000;
++    // OPPO CPH1920 4.9 exports mV instead of uV and uses batt_temp (0.1 C).
++    const bool oppoLegacyBattery = property_get_bool("ro.cph1920.legacy_battery", false);
++    const int voltage = getIntField(mHealthdConfig->batteryVoltagePath);
++    props.batteryVoltage = (oppoLegacyBattery && voltage < 10000) ? voltage : voltage / 1000;
+ 
+     if (!mHealthdConfig->batteryCurrentNowPath.isEmpty())
+         props.batteryCurrent = getIntField(mHealthdConfig->batteryCurrentNowPath);
+@@ -703,6 +706,11 @@ void BatteryMonitor::init(struct healthd_config *hc) {
+                     path.clear();
+                     path.appendFormat("%s/%s/temp", POWER_SUPPLY_SYSFS_PATH,
+                                       name);
++                    if (access(path, R_OK) != 0 &&
++                        property_get_bool("ro.cph1920.legacy_battery", false)) {
++                        path.clear();
++                        path.appendFormat("%s/%s/batt_temp", POWER_SUPPLY_SYSFS_PATH, name);
++                    }
+                     if (access(path, R_OK) == 0) {
+                         mHealthdConfig->batteryTemperaturePath = path;
+                     }
+diff --git a/init/subcontext.cpp b/init/subcontext.cpp
+index 9d4ea8c..c175e9d 100644
+--- a/init/subcontext.cpp
++++ b/init/subcontext.cpp
+@@ -341,6 +341,7 @@ Subcontext* GetSubcontext() {
+ }
+ 
+ bool SubcontextChildReap(pid_t pid) {
++    if (!subcontext) return false;
+     if (subcontext->pid() == pid) {
+         if (!subcontext_terminated_by_shutdown) {
+             subcontext->Restart();
+@@ -352,7 +353,9 @@ bool SubcontextChildReap(pid_t pid) {
+ 
+ void SubcontextTerminate() {
+     subcontext_terminated_by_shutdown = true;
+-    kill(subcontext->pid(), SIGTERM);
++    if (subcontext) {
++        kill(subcontext->pid(), SIGTERM);
++    }
+ }
+ 
+ }  // namespace init

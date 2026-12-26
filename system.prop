@@ -1,39 +1,37 @@
-# System properties for OPPO CPH1920 (AX5s, MT6765)
+# OPPO AX5s (CPH1920 / MT6765) system properties
 
-# Charging
-ro.charge.animation.hz=15
-
-# Crypto: FDE with metadata partition, TEE-backed
-ro.crypto.dm_default_key.options_format.version=1
-ro.crypto.volume.filenames_mode=aes-256-cts
-ro.crypto.allow_encrypt_override=true
-
-# Dalvik
-ro.config.low_ram=false
-
-# Display density (720x1520, 6.2")
+# Graphics / PowerVR GE8320 (stock /vendor/lib64/egl/libEGL_mtk.so!)
+ro.hardware.egl=mtk
+ro.opengles.version=196610
 ro.sf.lcd_density=320
+ro.surface_flinger.has_wide_color_display=false
+ro.surface_flinger.has_HDR_display=false
+ro.surface_flinger.max_frame_buffer_acquired_buffers=3
+debug.sf.latch_unsignaled=1
 
-# Fingerprint: CPH1920 has NO fingerprint reader
-ro.hardware.fingerprint=
-
-# HWUI
-ro.hwui.texture_cache_size=48
-ro.hwui.layer_cache_size=32
-ro.hwui.path_cache_size=8
-ro.hwui.gradient_cache_size=1
-ro.hwui.drop_shadow_cache_size=4
-ro.hwui.texture_cache_flushrate=0.4
-ro.hwui.text_small_cache_width=1024
-ro.hwui.text_small_cache_height=512
-ro.hwui.text_large_cache_width=2048
-ro.hwui.text_large_cache_height=1024
+# VNDK 27 / Oreo 8.1 vendor compatibility
+ro.vndk.version=27
+ro.vndk.lite=false
+ro.mtkrc.path=/vendor/etc/init/hw/
 
 # Media
-ro.mtk_omacp_support=1
+media.settings.xml=/vendor/etc/media_profiles.xml
 
-# Zygote: 64-bit primary with 32-bit secondary
+# Zygote
 ro.zygote=zygote64_32
 
-# Keystore: stock TEE is keymaster 3.0, so no StrongBox / attestation ID
+# No fingerprint sensor on CPH1920
+ro.hardware.fingerprint=
+
+# Keystore (stock TEE is Keymaster 3.0)
 ro.keystore.disable_strongbox=true
+
+# USB (stock 8.1 vendor uses kernel mtp.gs0 /dev/mtp_usb, device_type=2)
+sys.usb.mtp.device_type=2
+
+# Telephony / RIL
+ro.telephony.default_network=9,9
+persist.radio.multisim.config=dsds
+
+# MT6765 Android 8.1 power_supply units and temperature node
+ro.cph1920.legacy_battery=true

@@ -1,0 +1,22 @@
+diff --git a/src/java/com/android/internal/telephony/RIL.java b/src/java/com/android/internal/telephony/RIL.java
+index 3ef440f..4b5db81 100644
+--- a/src/java/com/android/internal/telephony/RIL.java
++++ b/src/java/com/android/internal/telephony/RIL.java
+@@ -4481,13 +4481,12 @@ public class RIL extends BaseCommands implements CommandsInterface {
+                     radioProxy14.setDataProfile_1_4(rr.mSerial, dpis);
+                 } else {
+                     // V1.0, 1.1, 1,2 and 1.3
++                    // MTK Gen93 (radio@1.0/1.1) clears its modem APN table on setDataProfile
++                    // (AT+EAPNSET) and requires all profiles (including default and ims)
++                    // to be synced, not only modem_cognitive/persistent ones.
+                     ArrayList<android.hardware.radio.V1_0.DataProfileInfo> dpis = new ArrayList<>();
+                     for (DataProfile dp : dps) {
+-                        // For v1.0 to v1.2, we only send data profiles that has the persistent
+-                        // (a.k.a modem cognitive) bit set to true.
+-                        if (dp.isPersistent()) {
+-                            dpis.add(convertToHalDataProfile10(dp));
+-                        }
++                        dpis.add(convertToHalDataProfile10(dp));
+                     }
+ 
+                     if (!dpis.isEmpty()) {

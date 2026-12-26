@@ -1,0 +1,1 @@
+allow priv_app mtk_ims_service:service_manager find;
