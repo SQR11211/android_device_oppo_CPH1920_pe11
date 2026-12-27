@@ -29,3 +29,21 @@ Apply the patches in `patches/` to the corresponding PixelExperience 11 reposito
 3. `0003-system_core-healthd-legacy-battery-mv-and-temp.patch` — Support `ro.cph1920.legacy_battery=true` mV/temp units
 4. `0004-packages_apps_FMRadio-fix-mtk-10khz-freq-and-drop-libmedia.patch` — Fix MTK 10 kHz frequency scale and drop unused `libmedia` dependency
 5. `0005-vendor_aosp-taiwan-apns-for-lte-and-volte.patch` — Add/fix Taiwan carrier LTE & IMS APNs
+
+## CPH1920 performance setup
+
+- Apply patch 0003 to a clean PE11 system/core checkout. It now also ignores the legacy charge_counter node that returns a rounded percentage instead of microamp-hours. Keep ro.cph1920.legacy_battery=true.
+- Keep TARGET_USES_HWC2 enabled. PE11 frameworks/native already initializes mDebugDisableHWC to false. Revert any local override forcing client composition before rebuilding SurfaceFlinger.
+- Use the companion vendor tree for 768 MiB RAM-only swap, top-app idle CPU preference and the MTK shared-buffer polling fix. The recovery fstab stays unchanged.
+- Check the generated kernel config with `sh scripts/check-cph1920-perf.sh out/.config` from the companion kernel checkout.
+
+### Optional on-device ART compilation
+
+Run from this repository on a POSIX host with a single authorized USB device. The first command only reports current compilation modes. Run the second while charging, cool, idle and screen off. Package updates and Android background compilation may change these modes. Full compilation uses additional storage. No app data is cleared and running processes are left alone.
+
+```sh
+adb -d shell sh -s < tools/cph1920-art.sh
+adb -d shell sh -s -- --apply < tools/cph1920-art.sh
+```
+
+After boot, check /proc/swaps for zram0, /proc/sys/vm/page-cluster for 0 and /dev/stune/top-app/schedtune.prefer_idle for 1. Check SurfaceFlinger with `adb -d shell dumpsys SurfaceFlinger | grep "h/w composer enabled"`.
